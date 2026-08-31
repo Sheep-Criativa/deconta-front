@@ -21,6 +21,7 @@ import { CreateTransactionDialog } from "../components/CreateTransactionDialog";
 import { ICON_MAP } from "../components/CreateCategoryDialog";
 import { buildBalanceMap, computeTotalBalance, computeTotalSimulatedBalance } from "../utils/balanceUtils";
 import { buildProjectedTransactions } from "../utils/projectedTransactions";
+import { effectiveDateOf } from "../utils/effectiveDate";
 import { OnboardingTour } from "../components/OnboardingTour";
 
 // ─── Chart: Income vs Expense bar chart (last 6 months) ──────────────────────
@@ -32,7 +33,7 @@ function buildMonthlyFlow(transactions: Transaction[]) {
     months[key] = { month: format(d, "MMM", { locale: ptBR }), receita: 0, despesa: 0 };
   }
   transactions.forEach(tx => {
-    const key = tx.date.slice(0, 7);
+    const key = effectiveDateOf(tx).slice(0, 7);
     if (!months[key]) return;
     const t = tx.type.trim();
     if (t === "INCOME") months[key].receita += Number(tx.amount);
@@ -334,7 +335,7 @@ function DashboardCalendar({
   const monthTransactions = useMemo(
     () =>
       calendarTransactions.filter((tx) => {
-        const txDayKey = tx.date.slice(0, 10);
+        const txDayKey = effectiveDateOf(tx).slice(0, 10);
         return txDayKey >= monthStartKey && txDayKey <= monthEndKey;
       }),
     [calendarTransactions, monthStartKey, monthEndKey],
@@ -392,7 +393,7 @@ function DashboardCalendar({
             {days.map(day => {
               const isCur = isSameMonth(day, monthStart);
               const dayKey = format(day, "yyyy-MM-dd");
-              const dayTxs = calendarTransactions.filter((t) => t.date.slice(0, 10) === dayKey);
+              const dayTxs = calendarTransactions.filter((t) => effectiveDateOf(t).slice(0, 10) === dayKey);
               const incomes = dayTxs.filter(t => t.type.trim() === "INCOME").reduce((s,t) => s + Number(t.amount), 0);
               const expenses = dayTxs.filter(t => t.type.trim() === "EXPENSE").reduce((s,t) => s + Number(t.amount), 0);
 
@@ -472,7 +473,7 @@ export default function DashboardHome() {
   const monthEnd = endOfMonth(now);
 
   const thisMonthTxs = useMemo(() => transactions.filter(tx => {
-    const d = parseISO(tx.date);
+    const d = parseISO(effectiveDateOf(tx));
     return d >= monthStart && d <= monthEnd;
   }), [transactions]);
 
@@ -480,7 +481,7 @@ export default function DashboardHome() {
     const prev = subMonths(now, 1);
     const s = startOfMonth(prev);
     const e = endOfMonth(prev);
-    return transactions.filter(tx => { const d = parseISO(tx.date); return d >= s && d <= e; });
+    return transactions.filter(tx => { const d = parseISO(effectiveDateOf(tx)); return d >= s && d <= e; });
   }, [transactions]);
 
   const [accountTab, setAccountTab] = useState<"contas" | "credito">("contas");
