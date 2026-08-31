@@ -1,3 +1,10 @@
+## [1.0.1](https://github.com/Sheep-Criativa/deconta-front/compare/v1.0.0...v1.0.1) (2026-08-31)
+
+
+### Bug Fixes
+
+* **analyts:** contabiliza gastos de cartão pelo vencimento da fatura (paymentDate) ([3f481c9](https://github.com/Sheep-Criativa/deconta-front/commit/3f481c9573d0d73fa6d1611bc7cf28cf8e0fe3cc))
+
 # 1.0.0 (2026-08-29)
 
 
