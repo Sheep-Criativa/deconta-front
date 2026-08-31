@@ -13,6 +13,7 @@ import { ViewTransactionDialog } from "../components/ViewTransactionDialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { buildProjectedTransactions, type ProjectedTransaction } from "../utils/projectedTransactions";
+import { effectiveDateOf } from "../utils/effectiveDate";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,7 +101,7 @@ export default function CalendarTransactions() {
   const monthTransactions = useMemo(
     () =>
       calendarTransactions.filter((tx) => {
-        const txDayKey = tx.date.slice(0, 10);
+        const txDayKey = effectiveDateOf(tx).slice(0, 10);
         return txDayKey >= monthStartKey && txDayKey <= monthEndKey;
       }),
     [calendarTransactions, monthStartKey, monthEndKey],
@@ -146,9 +147,9 @@ export default function CalendarTransactions() {
   const renderCells = () => {
     return days.map((day) => {
       // Filtrar as txs desse dia baseadas no campo `date` ou `paymentDate`.
-      // Vamos basear na Data de Vencimento (`date`) para exibir no calendário onde a pessoa previu a conta.
+      // Para cartão de crédito usamos o vencimento da fatura (`paymentDate`).
       const dayKey = format(day, "yyyy-MM-dd");
-      const dayTxs = calendarTransactions.filter((tx) => tx.date.slice(0, 10) === dayKey);
+      const dayTxs = calendarTransactions.filter((tx) => effectiveDateOf(tx).slice(0, 10) === dayKey);
       const incomeTxs = dayTxs.filter((t) => t.type.trim() === "INCOME");
       const expenseTxs = dayTxs.filter((t) => t.type.trim() === "EXPENSE");
       const isCurrentMonth = isSameMonth(day, monthStart);
