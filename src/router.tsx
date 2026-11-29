@@ -14,6 +14,7 @@ import RecurrencesPage from "@/features/dashboard/pages/Recurrences";
 import StatementDetail from "@/features/dashboard/pages/StatementDetail";
 import ReportBug from "@/features/dashboard/pages/ReportBug";
 import Help from "@/features/dashboard/pages/Help";
+import ImportPage from "@/features/import/pages/ImportPage";
 import { ReportsPage } from "@/features/reports/pages/ReportsPage";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/context/AuthContext";
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
               { path: "/history",     element: <Transactions /> },
               { path: "/history/calendar", element: <CalendarTransactions /> },
               { path: "/history/recurrences", element: <RecurrencesPage /> },
+              { path: "/import",      element: <ImportPage /> },
               { path: "/reports",     element: <ReportsPage /> },
               { path: "/profile",     element: <Profile /> },
               { path: "/cards/:cardId/statement/:statementId", element: <StatementDetail /> },

@@ -115,7 +115,7 @@ export function CreditCardReportsFilterForm({
       endDate = format(lastDay, "yyyy-MM-dd");
       
       const monthName = format(firstDay, "MMMM/yyyy", { locale: ptBR });
-      customLabel = `Todas as Faturas de Crédito - ${monthName.charAt(0).toUpperCase() + monthName.slice(1)}`;
+      customLabel = `Compras no Cartão - ${monthName.charAt(0).toUpperCase() + monthName.slice(1)}`;
     } 
     // Cartão Específico
     else {
@@ -135,6 +135,7 @@ export function CreditCardReportsFilterForm({
       accountType: "CREDIT_CARD",
       startDate,
       endDate,
+      statementId: values.accountId ? values.statementId : undefined,
       groupBy: values.accountId ? (values.groupBy === "account" ? "category" : values.groupBy) : values.groupBy,
       layoutMode: values.layoutMode,
       categoryId: values.categoryId,

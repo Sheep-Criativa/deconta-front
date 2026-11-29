@@ -13,7 +13,7 @@ import { ViewTransactionDialog } from "../components/ViewTransactionDialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { buildProjectedTransactions, type ProjectedTransaction } from "../utils/projectedTransactions";
-import { effectiveDateOf } from "../utils/effectiveDate";
+import { effectiveDateOf, withCompetenceDates } from "../utils/effectiveDate";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -93,9 +93,12 @@ export default function CalendarTransactions() {
     [recurrences, transactions, projectionStart, endDate],
   );
 
+  // Cartão = dia da compra; pagamento de fatura fora dos totais
+  const ledger = useMemo(() => withCompetenceDates(transactions, accounts), [transactions, accounts]);
+
   const calendarTransactions = useMemo(
-    () => [...transactions, ...projectedTransactions] as Array<Transaction | ProjectedTransaction>,
-    [transactions, projectedTransactions],
+    () => [...ledger, ...projectedTransactions] as Array<Transaction | ProjectedTransaction>,
+    [ledger, projectedTransactions],
   );
 
   const monthTransactions = useMemo(
@@ -146,8 +149,7 @@ export default function CalendarTransactions() {
 
   const renderCells = () => {
     return days.map((day) => {
-      // Filtrar as txs desse dia baseadas no campo `date` ou `paymentDate`.
-      // Para cartão de crédito usamos o vencimento da fatura (`paymentDate`).
+      // Cartão de crédito: dia da compra (`date`). Demais: `paymentDate` (ou `date`).
       const dayKey = format(day, "yyyy-MM-dd");
       const dayTxs = calendarTransactions.filter((tx) => effectiveDateOf(tx).slice(0, 10) === dayKey);
       const incomeTxs = dayTxs.filter((t) => t.type.trim() === "INCOME");

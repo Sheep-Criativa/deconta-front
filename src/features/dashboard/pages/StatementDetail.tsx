@@ -13,6 +13,9 @@ import {
   TrendingUp,
   TrendingDown,
   Tag,
+  Pencil,
+  RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getStatements, updateStatementStatus, type Statement } from "../services/credit-card.service";
@@ -21,6 +24,8 @@ import { getCategories, type Category } from "../services/category.service";
 import { getAccounts, type Account } from "../services/account.service";
 import { ICON_MAP } from "../components/CreateCategoryDialog";
 import { Button } from "@/components/ui/button";
+import { EditStatementDialog } from "../components/EditStatementDialog";
+import { DeleteStatementDialog } from "../components/DeleteStatementDialog";
 import { toast } from "sonner";
 import { format, parseISO, isWithinInterval } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -113,6 +118,8 @@ export default function StatementDetail() {
   const [categories,   setCategories]   = useState<Category[]>([]);
   const [loading,      setLoading]      = useState(!state?.statement);
   const [paying,       setPaying]       = useState(false);
+  const [editOpen,     setEditOpen]     = useState(false);
+  const [deleteOpen,   setDeleteOpen]   = useState(false);
 
   // Load statement + card if not passed via navigation state
   useEffect(() => {
@@ -150,15 +157,15 @@ export default function StatementDetail() {
     setCategories(cats);
   }
 
-  // Filter transactions that fall within the statement period for this card
+  // Lançamentos da fatura: vínculo explícito (statementId); datas só como fallback
   const statementTxs = useMemo(() => {
     if (!statement) return [];
     const start = parseISO(statement.startDate);
     const end   = parseISO(statement.endDate);
     return transactions.filter(tx => {
       if (tx.accountId !== Number(cardId)) return false;
-      const d = parseISO(tx.date);
-      return isWithinInterval(d, { start, end });
+      if (tx.statementId != null) return tx.statementId === statement.id;
+      return isWithinInterval(parseISO(tx.date), { start, end });
     });
   }, [transactions, statement, cardId]);
 
@@ -180,6 +187,20 @@ export default function StatementDetail() {
       toast.success("Fatura marcada como paga!");
     } catch {
       toast.error("Erro ao pagar fatura.");
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  async function handleReopen() {
+    if (!statement || !card) return;
+    setPaying(true);
+    try {
+      const updated = await updateStatementStatus(statement.id, card.id, "OPEN");
+      setStatement(updated);
+      toast.success("Fatura reaberta!");
+    } catch {
+      toast.error("Erro ao reabrir fatura.");
     } finally {
       setPaying(false);
     }
@@ -235,18 +256,48 @@ export default function StatementDetail() {
             {card.name}
           </p>
         </div>
-        {canPay && (
-          <Button
-            onClick={handlePay}
-            disabled={paying}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-10 px-5 font-bold shadow-lg shadow-emerald-600/20 transition-all active:scale-95"
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setEditOpen(true)}
+            aria-label="Editar fatura"
+            title="Editar fatura"
+            className="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800 transition-all shadow-sm"
           >
-            {paying
-              ? <><Loader2 size={14} className="mr-1.5 animate-spin" /> Pagando...</>
-              : <><CheckCircle2 size={14} className="mr-1.5" /> Marcar como Paga</>
-            }
-          </Button>
-        )}
+            <Pencil size={16} />
+          </button>
+          <button
+            onClick={() => setDeleteOpen(true)}
+            aria-label="Excluir fatura"
+            title="Excluir fatura"
+            className="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-100 transition-all shadow-sm"
+          >
+            <Trash2 size={16} />
+          </button>
+          {canPay ? (
+            <Button
+              onClick={handlePay}
+              disabled={paying}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-10 px-5 font-bold shadow-lg shadow-emerald-600/20 transition-all active:scale-95"
+            >
+              {paying
+                ? <><Loader2 size={14} className="mr-1.5 animate-spin" /> Pagando...</>
+                : <><CheckCircle2 size={14} className="mr-1.5" /> Marcar como Paga</>
+              }
+            </Button>
+          ) : (
+            <Button
+              onClick={handleReopen}
+              disabled={paying}
+              variant="outline"
+              className="rounded-xl h-10 px-5 font-bold border-zinc-200 text-zinc-700 transition-all active:scale-95"
+            >
+              {paying
+                ? <Loader2 size={14} className="mr-1.5 animate-spin" />
+                : <RotateCcw size={14} className="mr-1.5" />}
+              Reabrir fatura
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* ── Period banner ── */}
@@ -327,6 +378,20 @@ export default function StatementDetail() {
         </div>
       )}
 
+
+      <EditStatementDialog
+        statement={statement}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onSaved={setStatement}
+      />
+      <DeleteStatementDialog
+        statement={statement}
+        transactionCount={transactions.filter(t => t.statementId === statement.id && t.accountId === card.id).length}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onDeleted={() => navigate("/cards")}
+      />
     </div>
   );
 }
