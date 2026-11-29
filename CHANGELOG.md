@@ -1,3 +1,15 @@
+# [1.1.0](https://github.com/Sheep-Criativa/deconta-front/compare/v1.0.1...v1.1.0) (2026-11-29)
+
+### Bug Fixes
+
+* **dashboard:** conta compras de cartao pelo dia da compra ([794b4af](https://github.com/Sheep-Criativa/deconta-front/commit/794b4af3772a436a5f84dfe2bfd6bc85444ca737))
+* **reports:** filtra relatorio de cartao pela fatura selecionada ([ddd595b](https://github.com/Sheep-Criativa/deconta-front/commit/ddd595b3a00d072f74205d14c32bba239ab680cd))
+
+### Features
+
+* **import:** adiciona importacao de extrato ofx ([4ff1a2c](https://github.com/Sheep-Criativa/deconta-front/commit/4ff1a2c346dcca9e38939dd57f2c85277c3d608d))
+* **statements:** permite editar, excluir e reabrir faturas ([dd39d89](https://github.com/Sheep-Criativa/deconta-front/commit/dd39d898921bf091da2a479e6fcff902d6d6a7e4))
+
 ## [1.0.1](https://github.com/Sheep-Criativa/deconta-front/compare/v1.0.0...v1.0.1) (2026-08-31)
 
 
