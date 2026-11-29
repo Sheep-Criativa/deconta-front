@@ -49,6 +49,7 @@ export const reportFilterSchema = z.object({
   accountId: z.coerce.number().optional(),
   categoryId: z.coerce.number().optional(),
   responsibleId: z.coerce.number().optional(),
+  statementId: z.coerce.number().optional(),
   type: z.enum(["INCOME", "EXPENSE", "TRANSFER", "ADJUSTMENT"]).optional(),
   status: z.enum(["PENDING", "CONFIRMED", "RECONCILED"]).optional(),
   layoutMode: z.enum(["COMPLETE", "SIMPLE"]).optional().default("COMPLETE"),
