@@ -21,7 +21,7 @@ import { CreateTransactionDialog } from "../components/CreateTransactionDialog";
 import { ICON_MAP } from "../components/CreateCategoryDialog";
 import { buildBalanceMap, computeTotalBalance, computeTotalSimulatedBalance } from "../utils/balanceUtils";
 import { buildProjectedTransactions } from "../utils/projectedTransactions";
-import { effectiveDateOf } from "../utils/effectiveDate";
+import { effectiveDateOf, withCompetenceDates } from "../utils/effectiveDate";
 import { OnboardingTour } from "../components/OnboardingTour";
 
 // ─── Chart: Income vs Expense bar chart (last 6 months) ──────────────────────
@@ -472,17 +472,20 @@ export default function DashboardHome() {
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
 
-  const thisMonthTxs = useMemo(() => transactions.filter(tx => {
+  // Visão por competência: cartão = dia da compra; pagamento de fatura fora dos totais
+  const ledger = useMemo(() => withCompetenceDates(transactions, accounts), [transactions, accounts]);
+
+  const thisMonthTxs = useMemo(() => ledger.filter(tx => {
     const d = parseISO(effectiveDateOf(tx));
     return d >= monthStart && d <= monthEnd;
-  }), [transactions]);
+  }), [ledger]);
 
   const prevMonthTxs = useMemo(() => {
     const prev = subMonths(now, 1);
     const s = startOfMonth(prev);
     const e = endOfMonth(prev);
-    return transactions.filter(tx => { const d = parseISO(effectiveDateOf(tx)); return d >= s && d <= e; });
-  }, [transactions]);
+    return ledger.filter(tx => { const d = parseISO(effectiveDateOf(tx)); return d >= s && d <= e; });
+  }, [ledger]);
 
   const [accountTab, setAccountTab] = useState<"contas" | "credito">("contas");
 
@@ -507,8 +510,8 @@ export default function DashboardHome() {
   const incomeTrend = prevIncome > 0 ? ((monthIncome - prevIncome) / prevIncome) * 100 : 0;
   const expenseTrend = prevExpense > 0 ? ((monthExpense - prevExpense) / prevExpense) * 100 : 0;
 
-  const monthlyFlow = useMemo(() => buildMonthlyFlow(transactions), [transactions]);
-  const categoryData = useMemo(() => buildCategoryData(transactions, categories), [transactions, categories]);
+  const monthlyFlow = useMemo(() => buildMonthlyFlow(ledger), [ledger]);
+  const categoryData = useMemo(() => buildCategoryData(ledger, categories), [ledger, categories]);
   const recentTxs = useMemo(() => [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7), [transactions]);
   const openStatements = statements.filter(s => s.status.trim() === "OPEN" || s.status.trim() === "CLOSED");
 
@@ -677,7 +680,7 @@ export default function DashboardHome() {
 
         {/* --- ROW 2 --- */}
         {/* Dashboard Calendar Preview */}
-        <DashboardCalendar transactions={transactions} recurrences={recurrences} className="lg:col-span-8" />
+        <DashboardCalendar transactions={ledger} recurrences={recurrences} className="lg:col-span-8" />
 
         {/* Recent Transactions */}
         <BaseCard id="tour-dashboard-recent" className="rounded-3xl border border-zinc-100 shadow-none lg:col-span-4 flex flex-col h-full">
