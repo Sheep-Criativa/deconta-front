@@ -13,6 +13,7 @@ import {
   CalendarDays,
   List,
   Repeat,
+  Upload,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -35,7 +36,8 @@ const navItems = [
       { path: "/history/recurrences", label: "Recorrências", icon: Repeat }
     ]
   },
-  { icon: FileText,        path: "/reports",      label: "Relatórios",   id: "tour-sidebar-reports" },
+  { icon: Upload,          path: "/import",       label: "Importar",     id: "tour-sidebar-import" },
+  { icon: FileText,        path: "/reports",     label: "Relatórios",   id: "tour-sidebar-reports" },
 ];
 
 export default function Sidebar() {
