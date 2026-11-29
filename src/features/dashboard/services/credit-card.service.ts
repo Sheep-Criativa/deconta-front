@@ -33,6 +33,24 @@ export async function updateStatementStatus(id: number, accountId: number, statu
   return response.data;
 }
 
+export interface UpdateStatementDTO {
+  accountId: number;
+  status?: StatementStatus;
+  startDate?: string;
+  endDate?: string;
+  dueDate?: string;
+}
+
+export async function updateStatement(id: number, data: UpdateStatementDTO): Promise<Statement> {
+  const response = await api.put(`/statements/${id}`, data);
+  return response.data;
+}
+
+/** Sem `deleteTransactions`, a API recusa (409) se a fatura tiver lançamentos. */
+export async function deleteStatement(id: number, deleteTransactions = false): Promise<void> {
+  await api.delete(`/statements/${id}`, { params: { deleteTransactions } });
+}
+
 // Helper to calculate summary data based on accounts and statements
 export function calculateCardStats(account: any, statements: Statement[]) {
   const limit = account.limitAmount || 0;
