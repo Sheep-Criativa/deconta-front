@@ -16,7 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { getTransactions, deleteTransaction, type Transaction } from "../services/transaction.service";
+import { getTransactions, deleteTransaction, deleteTransactionsBulk, type Transaction } from "../services/transaction.service";
 import { getAccounts, type Account, AccountType } from "../services/account.service";
 import { getCategories, type Category } from "../services/category.service";
 import { getResponsibles, type Responsible } from "../services/responsible.service";
@@ -74,6 +74,9 @@ function TransactionRow({
   responsibles,
   onEdit,
   onDelete,
+  selected,
+  onToggle,
+  disabled,
 }: {
   tx: Transaction;
   accounts: Account[];
@@ -81,6 +84,9 @@ function TransactionRow({
   responsibles: Responsible[];
   onEdit: (tx: Transaction) => void;
   onDelete: (tx: Transaction) => void;
+  selected: boolean;
+  onToggle: (id: number) => void;
+  disabled?: boolean;
 }) {
   const cfg      = typeConfig[tx.type.trim()] ?? typeConfig.EXPENSE;
   const stCfg    = statusConfig[tx.status.trim()] ?? statusConfig.CONFIRMED;
@@ -93,7 +99,17 @@ function TransactionRow({
   const isCreditCard = account?.type.trim() === AccountType.CREDIT_CARD;
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3.5 hover:bg-zinc-50/80 rounded-2xl transition-colors group cursor-default relative">
+    <div className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-colors group cursor-default relative ${selected ? "bg-emerald-50/60 hover:bg-emerald-50" : "hover:bg-zinc-50/80"}`}>
+
+      {/* Selection checkbox */}
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={() => onToggle(tx.id)}
+        disabled={disabled}
+        aria-label="Selecionar transação"
+        className="w-4 h-4 rounded border-zinc-300 accent-emerald-600 cursor-pointer flex-shrink-0"
+      />
 
       {/* Category icon */}
       <div
@@ -231,6 +247,10 @@ function DayGroup({
   responsibles,
   onEdit,
   onDelete,
+  selectedIds,
+  onToggle,
+  onToggleDay,
+  disabled,
 }: {
   dateStr: string;
   transactions: Transaction[];
@@ -239,7 +259,13 @@ function DayGroup({
   responsibles: Responsible[];
   onEdit: (tx: Transaction) => void;
   onDelete: (tx: Transaction) => void;
+  selectedIds: Set<number>;
+  onToggle: (id: number) => void;
+  onToggleDay: (ids: number[]) => void;
+  disabled?: boolean;
 }) {
+  const dayIds = transactions.map(tx => tx.id);
+  const allSelected = dayIds.length > 0 && dayIds.every(id => selectedIds.has(id));
   const dayTotal = transactions.reduce((sum, tx) => {
     const t = tx.type.trim();
     return t === "INCOME" ? sum + Number(tx.amount) : sum - Number(tx.amount);
@@ -248,9 +274,19 @@ function DayGroup({
   return (
     <div>
       <div className="flex justify-between items-center px-1 mb-2">
-        <h3 className="text-[11px] font-black uppercase tracking-widest text-zinc-400 capitalize">
-          {formatDayLabel(dateStr)}
-        </h3>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={allSelected}
+            onChange={() => onToggleDay(dayIds)}
+            disabled={disabled}
+            aria-label="Selecionar dia"
+            className="w-4 h-4 rounded border-zinc-300 accent-emerald-600 cursor-pointer"
+          />
+          <h3 className="text-[11px] font-black uppercase tracking-widest text-zinc-400 capitalize">
+            {formatDayLabel(dateStr)}
+          </h3>
+        </label>
         <span className={`text-[11px] font-black ${dayTotal >= 0 ? "text-emerald-600" : "text-rose-500"}`}>
           {dayTotal >= 0 ? "+" : ""}R$ {Math.abs(dayTotal).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
         </span>
@@ -265,6 +301,9 @@ function DayGroup({
             responsibles={responsibles}
             onEdit={onEdit}
             onDelete={onDelete}
+            selected={selectedIds.has(tx.id)}
+            onToggle={onToggle}
+            disabled={disabled}
           />
         ))}
       </div>
@@ -397,6 +436,9 @@ export default function Transactions() {
   const [filters, setFilters] = useState<Filters>({ type: "", accountId: "", status: "" });
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
   const [viewTab, setViewTab] = useState<ViewTab>("geral");
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkLoading, setBulkLoading] = useState(false);
 
   const loadAll = async () => {
     if (!user) return;
@@ -446,6 +488,61 @@ export default function Transactions() {
   }, [transactions, filters, currentMonth, viewTab, creditCardAccountIds, bankAccountIds]);
 
   const grouped = useMemo(() => groupTransactionsByDate(filtered), [filtered]);
+
+  // Clear selection whenever the visible scope changes
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setBulkDeleting(false);
+  }, [currentMonth, viewTab, filters]);
+
+  // Only ids present in the filtered list are eligible for the bulk delete
+  const selectedTxs = useMemo(
+    () => filtered.filter(tx => selectedIds.has(tx.id)),
+    [filtered, selectedIds]
+  );
+  const selectedTotal = selectedTxs.reduce((sum, tx) => sum + Number(tx.amount), 0);
+
+  function toggleSelected(id: number) {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleDay(ids: number[]) {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (ids.every(id => next.has(id))) ids.forEach(id => next.delete(id));
+      else ids.forEach(id => next.add(id));
+      return next;
+    });
+  }
+
+  async function handleBulkDelete() {
+    if (!user || selectedTxs.length === 0) return;
+    const ids = selectedTxs.map(tx => tx.id);
+    setBulkLoading(true);
+    try {
+      await deleteTransactionsBulk(ids, user.id);
+    } catch {
+      toast.error("Erro ao excluir transações.");
+      setBulkLoading(false);
+      return;
+    }
+    const removed = new Set(ids);
+    setTransactions(prev => prev.filter(t => !removed.has(t.id)));
+    setSelectedIds(new Set());
+    setBulkDeleting(false);
+    setBulkLoading(false);
+    toast.success(`${ids.length} ${ids.length === 1 ? "transação excluída" : "transações excluídas"}!`);
+    try {
+      await loadAll();
+    } catch {
+      // list already updated locally; refresh is best-effort
+    }
+  }
 
   async function handleDelete() {
     if (!deletingTx || !user) return;
@@ -603,6 +700,34 @@ export default function Transactions() {
         } />
       </div>
 
+      {/* Bulk delete confirmation banner */}
+      {bulkDeleting && selectedTxs.length > 0 && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl px-5 py-4 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-black text-rose-700">Excluir {selectedTxs.length} {selectedTxs.length === 1 ? "transação" : "transações"}?</p>
+            <p className="text-[11px] sm:text-xs text-rose-500 font-medium mt-0.5 leading-snug">
+              Total de R$ {selectedTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · Esta ação não pode ser desfeita.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setBulkDeleting(false)}
+              disabled={bulkLoading}
+              className="px-4 py-2 text-xs font-bold text-zinc-600 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors disabled:opacity-60"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              disabled={bulkLoading}
+              className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors disabled:opacity-60"
+            >
+              {bulkLoading ? "Excluindo..." : "Confirmar Exclusão"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Delete confirmation banner */}
       {deletingTx && (
         <div className="bg-rose-50 border border-rose-200 rounded-2xl px-5 py-4 flex items-center justify-between gap-4">
@@ -650,7 +775,7 @@ export default function Transactions() {
           </p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className={`space-y-6 ${selectedTxs.length > 0 ? "pb-28" : ""}`}>
           {grouped.map(([dateStr, txs]) => (
             <DayGroup
               key={dateStr}
@@ -660,9 +785,42 @@ export default function Transactions() {
               categories={categories}
               responsibles={responsibles}
               onEdit={setEditingTx}
-              onDelete={setDeletingTx}
+              onDelete={tx => { setBulkDeleting(false); setDeletingTx(tx); }}
+              selectedIds={selectedIds}
+              onToggle={toggleSelected}
+              onToggleDay={toggleDay}
+              disabled={bulkLoading}
             />
           ))}
+        </div>
+      )}
+
+      {/* Bulk action bar */}
+      {selectedTxs.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md bg-zinc-900 text-white rounded-2xl shadow-xl px-5 py-3 flex items-center justify-between gap-4">
+          <span className="text-xs font-bold">
+            {selectedTxs.length} {selectedTxs.length === 1 ? "selecionada" : "selecionadas"}
+          </span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => { setSelectedIds(new Set()); setBulkDeleting(false); }}
+              disabled={bulkLoading}
+              className="px-4 py-2 text-xs font-bold text-zinc-300 hover:text-white rounded-xl transition-colors disabled:opacity-60"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => {
+                setDeletingTx(null);
+                setBulkDeleting(true);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              disabled={bulkLoading}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors disabled:opacity-60"
+            >
+              <Trash2 size={13} /> Excluir
+            </button>
+          </div>
         </div>
       )}
 
