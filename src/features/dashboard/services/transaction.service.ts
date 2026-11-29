@@ -86,3 +86,12 @@ export async function deleteTransaction(
     data: { userId },
   });
 }
+
+export async function deleteTransactionsBulk(
+  ids: number[],
+  userId: number,
+): Promise<void> {
+  await api.delete("/transactions/bulk", {
+    data: { userId, ids },
+  });
+}
