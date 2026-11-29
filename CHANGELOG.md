@@ -1,3 +1,9 @@
+# [1.2.0](https://github.com/Sheep-Criativa/deconta-front/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+### Features
+
+* **transactions:** permite selecionar e excluir varias transacoes ([4bc6e34](https://github.com/Sheep-Criativa/deconta-front/commit/4bc6e340c6736aba8697265e93c032415fb03ca8))
+
 # [1.1.0](https://github.com/Sheep-Criativa/deconta-front/compare/v1.0.1...v1.1.0) (2026-11-29)
 
 ### Bug Fixes
