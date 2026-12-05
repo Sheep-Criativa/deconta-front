@@ -3,7 +3,7 @@ import { format, startOfDay, startOfMonth, endOfMonth, eachDayOfInterval, startO
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { getTransactions, updateTransaction, type Transaction } from "../services/transaction.service";
+import { getTransactions, updateTransaction, deleteTransaction, type Transaction } from "../services/transaction.service";
 import { getRecurrences, type Recurrence } from "../services/recurrence.service";
 import { getAccounts, type Account } from "../services/account.service";
 import { getCategories, type Category } from "../services/category.service";
@@ -139,6 +139,18 @@ export default function CalendarTransactions() {
       loadAll();
     } catch (err) {
       toast.error("Erro ao antecipar.");
+    }
+  };
+
+  const handleDeleteTransaction = async (tx: Transaction) => {
+    if (!user) return;
+    try {
+      await deleteTransaction(tx.id, user.id);
+      toast.success("Transação excluída!");
+      setViewTx(null);
+      loadAll();
+    } catch {
+      toast.error("Erro ao excluir transação.");
     }
   };
 
@@ -347,6 +359,7 @@ export default function CalendarTransactions() {
         categories={categories}
         responsibles={responsibles}
         onEditToggle={() => setEditingTx(viewTx)}
+        onDelete={handleDeleteTransaction}
       />
       
       <CreateTransactionDialog
