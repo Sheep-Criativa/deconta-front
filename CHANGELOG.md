@@ -1,3 +1,9 @@
+# [1.3.0](https://github.com/Sheep-Criativa/deconta-front/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+### Features
+
+* **calendar:** adiciona botao de excluir transacao no dialog de detalhes ([afeb2f1](https://github.com/Sheep-Criativa/deconta-front/commit/afeb2f12f8f328ea3b197cedb818fc7c022dd94d))
+
 # [1.2.0](https://github.com/Sheep-Criativa/deconta-front/compare/v1.1.0...v1.2.0) (2026-11-29)
 
 ### Features
