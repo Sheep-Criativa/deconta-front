@@ -9,7 +9,8 @@ import { type Transaction } from "../services/transaction.service";
 import { type Account } from "../services/account.service";
 import { type Category } from "../services/category.service";
 import { type Responsible } from "../services/responsible.service";
-import { Landmark, Pencil, Tag, User, AlignLeft, Calendar } from "lucide-react";
+import { useState } from "react";
+import { Landmark, Pencil, Tag, User, AlignLeft, Calendar, Trash2, Loader2 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
 interface ViewTransactionDialogProps {
@@ -20,6 +21,7 @@ interface ViewTransactionDialogProps {
   categories: Category[];
   responsibles: Responsible[];
   onEditToggle: () => void;
+  onDelete?: (transaction: Transaction) => Promise<void> | void;
 }
 
 export function ViewTransactionDialog({
@@ -30,8 +32,29 @@ export function ViewTransactionDialog({
   categories,
   responsibles,
   onEditToggle,
+  onDelete,
 }: ViewTransactionDialogProps) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
   if (!transaction) return null;
+
+  const handleOpenChange = (next: boolean) => {
+    if (deleting) return;
+    if (!next) setConfirmingDelete(false);
+    onOpenChange(next);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete) return;
+    setDeleting(true);
+    try {
+      await onDelete(transaction);
+      setConfirmingDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const isExpense = transaction.type.trim() === "EXPENSE";
   const account = accounts.find((a) => a.id === transaction.accountId);
@@ -51,7 +74,7 @@ export function ViewTransactionDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[420px] bg-white rounded-t-3xl sm:rounded-3xl border-none shadow-2xl p-6">
         <DialogHeader className="mb-4">
           <div className="flex justify-between items-start">
@@ -136,6 +159,45 @@ export function ViewTransactionDialog({
           >
             <Pencil size={15} /> Editar Transação
           </Button>
+
+          {onDelete && (
+            confirmingDelete ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-3">
+                <p className="text-sm font-bold text-rose-700 text-center">
+                  Excluir esta transação? Essa ação não pode ser desfeita.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="h-11 rounded-xl font-bold"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={deleting}
+                    onClick={handleConfirmDelete}
+                    className="h-11 rounded-xl font-black bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-2"
+                  >
+                    {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                    {deleting ? "Excluindo..." : "Confirmar"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmingDelete(true)}
+                className="w-full h-12 rounded-xl font-black text-sm border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 flex items-center gap-2"
+              >
+                <Trash2 size={15} /> Excluir Transação
+              </Button>
+            )
+          )}
         </div>
       </DialogContent>
     </Dialog>
